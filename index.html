@@ -292,6 +292,7 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         }
 
         window.setMode = function(mode) {
+            if(mode==='HEART'){ if(window.__hideShowcase) window.__hideShowcase(); particleSystem.forEach(p=>{ if(p.type==='PHOTO') p.revealed=false; }); }
             STATE.mode = mode;
             STATE.focusTarget = null;
             refreshHint();
@@ -932,6 +933,8 @@ window.addEventListener('keydown', (e) => {
         }
         // 散开状态下，每做一次"抓"的手势调出一张照片；照片按顺序一张张出现
         let showcaseTimer=null, showcaseHideTimer=null; window.__scDbg={n:0,h:0,lastClass:''};
+        function hidePhotoShowcase(){ const b=document.getElementById('photo-showcase'); if(b){ b.classList.remove('showing'); b.style.display='none'; } clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer); }
+        window.__hideShowcase=hidePhotoShowcase;
         function showPhotoShowcase(src){
             const box=document.getElementById('photo-showcase'), img=document.getElementById('photo-showcase-img');
             if(!box||!img||!src) return; window.__scDbg.n++; document.body.setAttribute('data-scn',String(window.__scDbg.n));
