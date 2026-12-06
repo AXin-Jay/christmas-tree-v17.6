@@ -111,6 +111,11 @@
         .cam-retry { position: absolute; top: 2px; left: 2px; display: none; padding: 2px 7px; font-size: 10px; line-height: 1.4;
             color: #050505; background: #d4af37; border: none; border-radius: 3px; cursor: pointer; z-index: 31; font-family: inherit; }
         .cam-retry.show { display: block; }
+        #photo-showcase { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 60; }
+        #photo-showcase img { width: min(74vw, 66vh); height: min(74vw, 66vh); object-fit: cover; border-radius: 50%;
+            border: 3px solid rgba(255,228,175,0.92); box-shadow: 0 0 40px rgba(255,208,135,0.7), 0 0 100px rgba(255,150,90,0.35);
+            transform: scale(0.35); opacity: 0; transition: transform .5s cubic-bezier(.18,1.4,.4,1), opacity .35s ease; }
+        #photo-showcase.showing { display: flex; } #photo-showcase.showing img { transform: scale(1); opacity: 1; }
         #gesture-hint { position: absolute; bottom: 10px; width: 100%; text-align: center; color: rgba(212,175,55,0.7); font-size: 10px; pointer-events: none; text-shadow: 0 0 5px #000; z-index: 5; }
 
         /* ================= 3. 移动端适配 (v17.6.5-m) ================= */
@@ -183,7 +188,8 @@
     </style><script type="importmap">
         { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm" } }
     </script></head><body><div id="loader"><div class="spinner"></div><div class="loader-text">SYSTEM INITIALIZING</div></div><div id="canvas-container"></div><div id="title-container"><h1 id="display-line1" class="title-line">Merry</h1><h1 id="display-line2" class="title-line">Christmas</h1></div><div id="ui-layer"><div id="top-right-controls"><button class="elegant-btn glass-panel" id="fs-btn" onclick="toggleFullScreen()" style="padding: 6px 12px;">⛶ 全屏显示</button><button class="elegant-btn glass-panel" id="toggle-ui-btn" onclick="toggleUI()" style="padding: 6px 12px;">👁 隐藏界面</button></div><div id="left-sidebar"><div class="top-left-panel glass-panel"><div class="ui-title-main">场景定制</div> 
-                <div class="ui-title-sub">祝福语录</div><div class="control-row"><input type="text" id="input-line1" class="input-glass" placeholder="第一行文字" oninput="updateTextConfig()"><input type="text" id="input-line2" class="input-glass" placeholder="第二行文字" oninput="updateTextConfig()" style="margin-top:2px;"></div><div class="ui-title-sub">字体风格</div><select id="font-select" class="input-glass" onchange="updateTextConfig()"><option value="style1">书法韵味</option><option value="style2">古典衬线</option><option value="style3">优雅手写</option><option value="style4">艺术线条</option><option value="style5">复古重磅</option></select><div class="control-row"><div class="ui-title-sub" style="margin-top:6px;">大小 & 颜色</div><div style="display:flex; gap:8px; align-items:center;"><input type="range" min="50" max="250" value="100" id="slider-fontsize" oninput="updateTextConfig()"><input type="color" id="color-picker" value="#fceea7" oninput="updateTextConfig()" style="width:30px; height:20px; border:none;"></div></div><div class="ui-title-sub" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:6px;">背景音乐</div><div style="display:flex; gap:8px; margin-bottom:4px;"><button class="elegant-btn" onclick="toggleMusicPlay()" id="play-btn" style="flex:2; font-size:14px;">⏯</button><button class="elegant-btn" onclick="replayMusic()" style="flex:1; font-size:14px;">⟲</button></div><div class="control-row"><span class="control-label" style="text-align:center;">音量调节</span><input type="range" min="0" max="100" value="50" id="slider-volume" oninput="updateVolume(this.value)"></div><div class="ui-title-sub" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:6px;">粒子控制</div><div class="particle-scroll-container"><div class="control-row"><span class="control-label">装饰密度 (树)</span><input type="range" min="600" max="2800" value="1700" id="slider-tree"></div><div class="control-row"><span class="control-label">星尘密度 (背景)</span><input type="range" min="500" max="5000" value="2500" id="slider-dust"></div><div class="control-row"><span class="control-label">雪花数量</span><input type="range" min="0" max="3000" step="100" value="1500" id="slider-snow-count" onchange="updateSnowSettings()"></div><div class="control-row"><span class="control-label">雪花大小</span><input type="range" min="0.05" max="0.3" step="0.01" value="0.12" id="slider-snow-size" onchange="updateSnowSettings()"></div><div class="control-row"><span class="control-label">下落速度</span><input type="range" min="1.0" max="8.0" step="0.5" value="3.5" id="slider-snow-speed" oninput="updateSnowSpeed(this.value)"></div></div><button class="elegant-btn" style="width:100%; margin-top:8px;" onclick="applyParticleSettings()">⚡ 重置场景</button></div><div class="top-left-panel glass-panel"><div class="ui-title-main">交互中控</div><div class="ui-title-sub">形态切换</div><div class="interaction-grid"><button class="elegant-btn" style="flex:1;" onclick="setMode('TREE')">聚合 (Space)</button><button class="elegant-btn" style="flex:1;" onclick="setMode('SCATTER')">散开 (Z)</button></div><button class="elegant-btn" style="width:100%;" onclick="triggerPhotoGrab()">抓取照片 (X)</button><button class="elegant-btn" style="width:100%; margin-top:6px;" onclick="setMode('HEART')">比心 (V)</button><div class="control-row" style="margin-top:8px;"><span class="control-label">旋转速度 (散开)</span><input type="range" min="0.1" max="5.0" step="0.1" value="1.4" oninput="updateRotationSpeed(this.value)"></div><div class="direction-pad"><div></div><div class="dir-btn" onmousedown="startRotate('up')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▲</div><div></div><div class="dir-btn" onmousedown="startRotate('left')" onmouseup="stopRotate()" onmouseleave="stopRotate()">◀</div><div class="dir-btn" onclick="resetRotation()" style="font-size:10px;">●</div><div class="dir-btn" onmousedown="startRotate('right')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▶</div><div></div><div class="dir-btn" onmousedown="startRotate('down')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▼</div><div></div></div></div></div><div class="bottom-left-panel glass-panel"><div class="ui-title-main" style="font-size:12px; margin-bottom:5px;">资源管理</div><label class="elegant-btn"> + 上传照片 <input type="file" id="file-input" multiple accept="image/*"> </label><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept=".mp3,audio/mpeg"> </label><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button></div></div><div id="gesture-hint">正在初始化系统...</div><div id="webcam-wrapper"><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status"></div><div id="cam-msg">摄像头未启动</div><button id="cam-retry" class="cam-retry" title="重试摄像头">重试</button></div><video id="webcam-video" autoplay playsinline muted style="display:none"></video><div id="delete-manager" class="hidden"><div class="manager-title">照片库管理</div><div id="photo-grid"></div><div class="manager-actions"><button class="elegant-btn btn-red glass-panel" onclick="clearAllPhotos()" style="padding: 8px 20px;">清空所有</button><button class="elegant-btn glass-panel" onclick="closeDeleteManager()" style="padding: 8px 20px;">关闭</button></div></div><div id="mobile-bar">
+                <div class="ui-title-sub">祝福语录</div><div class="control-row"><input type="text" id="input-line1" class="input-glass" placeholder="第一行文字" oninput="updateTextConfig()"><input type="text" id="input-line2" class="input-glass" placeholder="第二行文字" oninput="updateTextConfig()" style="margin-top:2px;"></div><div class="ui-title-sub">字体风格</div><select id="font-select" class="input-glass" onchange="updateTextConfig()"><option value="style1">书法韵味</option><option value="style2">古典衬线</option><option value="style3">优雅手写</option><option value="style4">艺术线条</option><option value="style5">复古重磅</option></select><div class="control-row"><div class="ui-title-sub" style="margin-top:6px;">大小 & 颜色</div><div style="display:flex; gap:8px; align-items:center;"><input type="range" min="50" max="250" value="100" id="slider-fontsize" oninput="updateTextConfig()"><input type="color" id="color-picker" value="#fceea7" oninput="updateTextConfig()" style="width:30px; height:20px; border:none;"></div></div><div class="ui-title-sub" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:6px;">背景音乐</div><div style="display:flex; gap:8px; margin-bottom:4px;"><button class="elegant-btn" onclick="toggleMusicPlay()" id="play-btn" style="flex:2; font-size:14px;">⏯</button><button class="elegant-btn" onclick="replayMusic()" style="flex:1; font-size:14px;">⟲</button></div><div class="control-row"><span class="control-label" style="text-align:center;">音量调节</span><input type="range" min="0" max="100" value="50" id="slider-volume" oninput="updateVolume(this.value)"></div><div class="ui-title-sub" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:6px; margin-top:6px;">粒子控制</div><div class="particle-scroll-container"><div class="control-row"><span class="control-label">装饰密度 (树)</span><input type="range" min="600" max="2800" value="1700" id="slider-tree"></div><div class="control-row"><span class="control-label">星尘密度 (背景)</span><input type="range" min="500" max="5000" value="2500" id="slider-dust"></div><div class="control-row"><span class="control-label">雪花数量</span><input type="range" min="0" max="3000" step="100" value="1500" id="slider-snow-count" onchange="updateSnowSettings()"></div><div class="control-row"><span class="control-label">雪花大小</span><input type="range" min="0.05" max="0.3" step="0.01" value="0.12" id="slider-snow-size" onchange="updateSnowSettings()"></div><div class="control-row"><span class="control-label">下落速度</span><input type="range" min="1.0" max="8.0" step="0.5" value="3.5" id="slider-snow-speed" oninput="updateSnowSpeed(this.value)"></div></div><button class="elegant-btn" style="width:100%; margin-top:8px;" onclick="applyParticleSettings()">⚡ 重置场景</button></div><div class="top-left-panel glass-panel"><div class="ui-title-main">交互中控</div><div class="ui-title-sub">形态切换</div><div class="interaction-grid"><button class="elegant-btn" style="flex:1;" onclick="setMode('TREE')">聚合 (Space)</button><button class="elegant-btn" style="flex:1;" onclick="setMode('SCATTER')">散开 (Z)</button></div><button class="elegant-btn" style="width:100%;" onclick="triggerPhotoGrab()">抓取照片 (X)</button><button class="elegant-btn" style="width:100%; margin-top:6px;" onclick="setMode('HEART')">比心 (V)</button><div class="control-row" style="margin-top:8px;"><span class="control-label">旋转速度 (散开)</span><input type="range" min="0.1" max="5.0" step="0.1" value="1.4" oninput="updateRotationSpeed(this.value)"></div><div class="direction-pad"><div></div><div class="dir-btn" onmousedown="startRotate('up')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▲</div><div></div><div class="dir-btn" onmousedown="startRotate('left')" onmouseup="stopRotate()" onmouseleave="stopRotate()">◀</div><div class="dir-btn" onclick="resetRotation()" style="font-size:10px;">●</div><div class="dir-btn" onmousedown="startRotate('right')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▶</div><div></div><div class="dir-btn" onmousedown="startRotate('down')" onmouseup="stopRotate()" onmouseleave="stopRotate()">▼</div><div></div></div></div></div><div class="bottom-left-panel glass-panel"><div class="ui-title-main" style="font-size:12px; margin-bottom:5px;">资源管理</div><label class="elegant-btn"> + 上传照片 <input type="file" id="file-input" multiple accept="image/*"> </label><button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button><label class="elegant-btn" id="music-upload-label"> ♫ 背景音乐 <input type="file" id="music-input" accept=".mp3,audio/mpeg"> </label><button class="elegant-btn" id="toggle-cam-btn" onclick="toggleCameraDisplay()">📷 隐藏画面</button></div></div><div id="gesture-hint">正在初始化系统...</div>
+<div id="photo-showcase"><img id="photo-showcase-img" alt=""></div><div id="webcam-wrapper"><canvas id="webcam-canvas" width="320" height="240"></canvas><div id="cam-status"></div><div id="cam-msg">摄像头未启动</div><button id="cam-retry" class="cam-retry" title="重试摄像头">重试</button></div><video id="webcam-video" autoplay playsinline muted style="display:none"></video><div id="delete-manager" class="hidden"><div class="manager-title">照片库管理</div><div id="photo-grid"></div><div class="manager-actions"><button class="elegant-btn btn-red glass-panel" onclick="clearAllPhotos()" style="padding: 8px 20px;">清空所有</button><button class="elegant-btn glass-panel" onclick="closeDeleteManager()" style="padding: 8px 20px;">关闭</button></div></div><div id="mobile-bar">
             <button class="mbtn" id="mb-tree"><b>🎄</b><span>聚合</span></button>
             <button class="mbtn" id="mb-scatter"><b>✨</b><span>散开</span></button>
             <button class="mbtn" id="mb-grab"><b>🖼</b><span>抓图</span></button>
@@ -212,6 +218,7 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         // 内置照片（随意摆放在散开星云里，一次手势调出一张）
         const DEFAULT_PHOTOS = [];
         let photoRevealIndex = 0, photoSlotSeq = 0, PHOTO_TOTAL = 0;
+        const PHOTO_CENTER = new THREE.Vector3(0, 0.9, -13.5);
         window.__dbgPhotos = function(){ return particleSystem.filter(p=>p.type==='PHOTO').map(p=>[p.revealed].concat(p.mesh.position.toArray().map(n=>+n.toFixed(1)))); };
         let starSprite = null, starGlowSprite = null, heartOutline = null, heartFill = null, heartCore = null, heartSparkles = null;
         let manualRotateState = { x: 0, y: 0 };
@@ -291,8 +298,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         }
 
         window.triggerPhotoGrab=()=> { 
-            // 散开态下"抓取"= 召唤下一张照片（由小弹出放大）
-            if(STATE.mode==='SCATTER'){ window.revealNextPhoto(); return; }
+            // "抓取"= 召唤下一张照片（由小弹出放大，先占屏幕中央）
+            window.revealNextPhoto(); return;
             let cp=null,md=Infinity; 
             STATE.focusType=Math.floor(Math.random()*4); 
             particleSystem.filter(p=>p.type==='PHOTO').forEach(p=>{ 
@@ -786,12 +793,12 @@ window.addEventListener('keydown', (e) => {
                 const uu=Math.sqrt(Math.random());
                 this.posHeart.set(hx*0.55*uu, (hy+4.5)*0.55*uu-0.6, (Math.random()-0.5)*3.6);}
             update(dt,mode,ft){
-                let tg=this.posTree; if(mode==='SCATTER')tg=this.posScatter; else if(mode==='HEART')tg=(this.type==='PHOTO'?this.posScatter:this.posHeart); else if(mode==='FOCUS'){if(this.mesh===ft){let off=new THREE.Vector3(0,1,38);if(STATE.focusType===1)off.set(-4,2,35);else if(STATE.focusType===2)off.set(3,0,32);else if(STATE.focusType===3)off.set(0,-2.5,30);const im=new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();tg=off.applyMatrix4(im);}else tg=this.posScatter;}
+                let tg=this.posTree; if(this.type==='PHOTO' && this.revealed && mode==='SCATTER' && (performance.now()-(this.revealT||0))<2000) tg=PHOTO_CENTER; else if(mode==='SCATTER')tg=this.posScatter; else if(mode==='HEART')tg=(this.type==='PHOTO'?this.posScatter:this.posHeart); else if(mode==='FOCUS'){if(this.mesh===ft){let off=new THREE.Vector3(0,1,38);if(STATE.focusType===1)off.set(-4,2,35);else if(STATE.focusType===2)off.set(3,0,32);else if(STATE.focusType===3)off.set(0,-2.5,30);const im=new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();tg=off.applyMatrix4(im);}else tg=this.posScatter;}
                 const ls=(mode==='FOCUS'&&this.mesh===ft)?8.0:4.0; this.mesh.position.lerp(tg,ls*dt);
                 if(mode==='SCATTER'){this.mesh.rotation.x+=this.spinSpeed.x*dt;this.mesh.rotation.y+=this.spinSpeed.y*dt;this.mesh.rotation.z+=this.spinSpeed.z*dt;}else if(mode==='TREE'){this.mesh.rotation.x=THREE.MathUtils.lerp(this.mesh.rotation.x,0,dt);this.mesh.rotation.z=THREE.MathUtils.lerp(this.mesh.rotation.z,0,dt);this.mesh.rotation.y+=0.5*dt;}
                 if(this.type==='PHOTO' && mode!=='TREE') this.mesh.lookAt(camera.position);
                 if(mode==='FOCUS'&&this.mesh===ft){this.mesh.lookAt(camera.position);if(STATE.focusType===1)this.mesh.rotateZ(0.38);if(STATE.focusType===2)this.mesh.rotateZ(-0.15);if(STATE.focusType===3)this.mesh.rotateX(-0.4);}
-                let s=this.baseScale;const isOrnT=(this.type==='CANE'||this.type==='GIFT'||this.type==='BELL'||this.type==='WREATH'||this.type==='APPLE'||this.type==='BALL'||this.type==='RED');if(this.type==='PHOTO'){let f=0;if(this.revealed&&mode!=='TREE'){const tt=(performance.now()-(this.revealT||0))/1500;if(tt<0.22)f=0.55+(3.2-0.55)*(tt/0.22);else f=3.2-(3.2-1.25)*Math.min(1,(tt-0.22)/0.78);if(f<1.25)f=1.25;}s=this.baseScale*f;}else if(this.isDust){s=this.baseScale*(0.8+0.4*Math.sin(clock.elapsedTime*4+this.mesh.id));if(mode==='TREE')s=0;}else if(mode==='SCATTER'&&isOrnT)s=this.baseScale*0.45;else if(mode==='HEART'){const isBox=(this.type==='BOX'||this.type==='GOLD_BOX'||this.type==='GIFT');s=this.baseScale*(isBox?0.02:(isOrnT?0.5:1.05));}else if(mode==='FOCUS'){if(this.mesh===ft){if(STATE.focusType===2)s=3.5;else if(STATE.focusType===3)s=4.8;else s=3.0;}else s=this.baseScale*0.8;}this.mesh.scale.lerp(new THREE.Vector3(s,s,s),6*dt);
+                let s=this.baseScale;const isOrnT=(this.type==='CANE'||this.type==='GIFT'||this.type==='BELL'||this.type==='WREATH'||this.type==='APPLE'||this.type==='BALL'||this.type==='RED');if(this.type==='PHOTO'){let f=0;if(this.revealed&&mode==='SCATTER'){const tt=(performance.now()-(this.revealT||0));if(tt<300)f=0.6+(11.0-0.6)*(tt/300);else if(tt<1600)f=11.0;else f=11.0-(11.0-1.4)*Math.min(1,(tt-1600)/1000);if(f<1.4)f=1.4;}s=this.baseScale*f;}else if(this.isDust){s=this.baseScale*(0.8+0.4*Math.sin(clock.elapsedTime*4+this.mesh.id));if(mode==='TREE')s=0;}else if(mode==='SCATTER'&&isOrnT)s=this.baseScale*0.45;else if(mode==='HEART'){const isBox=(this.type==='BOX'||this.type==='GOLD_BOX'||this.type==='GIFT');s=this.baseScale*(isBox?0.02:(isOrnT?0.5:1.05));}else if(mode==='FOCUS'){if(this.mesh===ft){if(STATE.focusType===2)s=3.5;else if(STATE.focusType===3)s=4.8;else s=3.0;}else s=this.baseScale*0.8;}this.mesh.scale.lerp(new THREE.Vector3(s,s,s),6*dt);
             }
         }
 
@@ -924,17 +931,25 @@ window.addEventListener('keydown', (e) => {
         }
         }
         // 散开状态下，每做一次"抓"的手势调出一张照片；照片按顺序一张张出现
+        let showcaseTimer=null, showcaseHideTimer=null; window.__scDbg={n:0,h:0,lastClass:''};
+        function showPhotoShowcase(src){
+            const box=document.getElementById('photo-showcase'), img=document.getElementById('photo-showcase-img');
+            if(!box||!img||!src) return; window.__scDbg.n++; document.body.setAttribute('data-scn',String(window.__scDbg.n));
+            clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer);
+            box.style.display='flex'; box.classList.remove('showing');
+            img.src=src;
+            setTimeout(function(){ box.classList.add('showing'); document.body.setAttribute('data-scshow','1'); }, 40);
+            showcaseTimer=setTimeout(function(){ box.classList.remove('showing'); document.body.setAttribute('data-scshow','0'); showcaseHideTimer=setTimeout(function(){ box.style.display='none'; window.__scDbg.h++; document.body.setAttribute('data-sch',String(window.__scDbg.h)); },560); }, 3000);
+        }
         window.revealNextPhoto=function(){
             const photos=particleSystem.filter(p=>p.type==='PHOTO');
+            if(photos.length && STATE.mode!=='SCATTER') setMode('SCATTER');
             if(!photos.length) return false;
             const p=photos[photoRevealIndex % photos.length];
             photoRevealIndex++;
-            if(!p.revealed){
-                p.revealed=true;
-                p.revealT=performance.now();
-            }else{
-                p.revealT=performance.now();
-            }
+            p.revealed=true; p.revealT=performance.now();
+            const pi=(typeof p.photoIdx==='number')?p.photoIdx:0;
+            if(DEFAULT_PHOTOS && DEFAULT_PHOTOS.length) showPhotoShowcase(DEFAULT_PHOTOS[pi % DEFAULT_PHOTOS.length]);
             return true;
         };
         window.applyParticleSettings=()=>{const ph=particleSystem.filter(p=>p.type==='PHOTO');const tr=[];mainGroup.children.forEach(c=>{if(c!==photoMeshGroup&&c!==sceneryGroup)tr.push(c)});tr.forEach(c=>mainGroup.remove(c));particleSystem=[...ph];CONFIG.particles.count=parseInt(document.getElementById('slider-tree').value);CONFIG.particles.dustCount=parseInt(document.getElementById('slider-dust').value);createParticles();createDust();createSnow();};
@@ -1017,7 +1032,7 @@ window.addEventListener('keydown', (e) => {
             await startCamera();
             try {
                 const v = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
-                const opts = (delegate) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: delegate }, runningMode: "VIDEO", numHands: 2 });
+                const opts = (delegate) => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
                 try { handLandmarker = await HandLandmarker.createFromOptions(v, opts("GPU")); }
                 catch (errGPU) { console.warn('GPU delegate failed, retry CPU', errGPU); handLandmarker = await HandLandmarker.createFromOptions(v, opts("CPU")); }
                 predictWebcam();
@@ -1033,8 +1048,8 @@ window.addEventListener('keydown', (e) => {
             if (camStream) camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
         });
         function renderWebcamPreview(){const c=document.getElementById('webcam-canvas'),x=c.getContext('2d',{willReadFrequently:true});function d(){if(videoElement.readyState>=2)x.drawImage(videoElement,0,0,c.width,c.height);requestAnimationFrame(d)}d()}
-        let lvt=-1,lastDetect=0;async function predictWebcam(){if(videoElement&&handLandmarker&&videoElement.readyState>=2&&videoElement.currentTime!==lvt){const now=performance.now();if(now-lastDetect>=(IS_MOBILE?70:33)){lastDetect=now;lvt=videoElement.currentTime;try{const r=handLandmarker.detectForVideo(videoElement,now);processGestures(r);refreshHint();document.getElementById('cam-status').classList.toggle('active',r.landmarks.length>0);}catch(e){console.warn(e);}}}requestAnimationFrame(predictWebcam);}
-        let gKey='',gKeyPrev='',gSince=0,gFistSince=0,gLastPop=0,gGrabHeld=false,gHeartSince=0,gHeartExitSince=0,gHeartByGesture=false;
+        let lvt=-1,lastDetect=0;async function predictWebcam(){if(videoElement&&handLandmarker&&videoElement.readyState>=2&&videoElement.currentTime!==lvt){const now=performance.now();if(now-lastDetect>=(IS_MOBILE?60:25)){lastDetect=now;lvt=videoElement.currentTime;try{const r=handLandmarker.detectForVideo(videoElement,now);processGestures(r);refreshHint();document.getElementById('cam-status').classList.toggle('active',r.landmarks.length>0);}catch(e){console.warn(e);}}}requestAnimationFrame(predictWebcam);}
+        let gKey='',gKeyPrev='',gSince=0,gFistSince=0,gLastPop=0,gGrabHeld=false,gGrabFrames=0,gHeartSince=0,gHeartExitSince=0,gHeartByGesture=false;
         function processGestures(r){
             if(!(r.landmarks && r.landmarks.length>0)){
                 STATE.hand.detected=false; gKey=''; gKeyPrev=''; gFistSince=0; gHeartSince=0; STATE.hand.gesture='';
@@ -1056,8 +1071,9 @@ window.addEventListener('keydown', (e) => {
             } else {
                 const hs1=Math.hypot(lm[0].x-lm[9].x, lm[0].y-lm[9].y)+1e-6;
                 const dPI=Math.hypot(lm[4].x-lm[8].x, lm[4].y-lm[8].y);
-                if(dPI < Math.max(0.045, hs1*0.45)){
-                    // 拇指+食指相触：再看其余三指，伸直=OK(抓照片)，蜷起=比心
+                const dT6=Math.hypot(lm[4].x-lm[6].x, lm[4].y-lm[6].y);
+                const dT7=Math.hypot(lm[4].x-lm[7].x, lm[4].y-lm[7].y);
+                if(dPI < Math.max(0.075, hs1*0.7)){
                     let ext3=0;
                     const t3=[12,16,20], p3=[10,14,18], m3=[9,13,17];
                     for(let k=0;k<3;k++){
@@ -1067,15 +1083,18 @@ window.addEventListener('keydown', (e) => {
                         const dtw=Math.hypot(lm[t3[k]].x-lm[0].x, lm[t3[k]].y-lm[0].y);
                         if(cs>-0.12 && dtw>0.62*hs1) ext3++;
                     }
-                    if(ext3<=1 && lm[8].y < lm[5].y - 0.008) heartPose=true;
-                    else if(ext3>=2) grabPose=true;
+                    // 关键区分：拇指尖贴食指中节(PIP)=比心；拇指尖贴食指尖=OK抓取
+                    const nearPIP = Math.min(dT6,dT7) * 1.1 < dPI;
+                    if(nearPIP){ heartPose=true; }
+                    else if(lm[8].y < lm[5].y - 0.008 && ext3<=1){ heartPose=true; }
+                    else if(ext3>=2 && dPI < Math.max(0.06, hs1*0.5)){ grabPose=true; }
                 }
             }
-            if(grabPose){
-                // OK 手势：散开态下抓一张照片；要放下手势再做一次才会出下一张
+            if(grabPose){ gGrabFrames++; } else { gGrabFrames=0; }
+            if(grabPose && gGrabFrames>=2){
                 if(!gGrabHeld){
                     gGrabHeld=true;
-                    if(STATE.mode==='SCATTER' && now-gLastPop>400){ gLastPop=now; window.revealNextPhoto(); }
+                    if(now-gLastPop>400){ gLastPop=now; window.revealNextPhoto(); }
                 }
                 gFistSince=0; gKey=''; STATE.hand.gesture='GRAB';
                 return;
