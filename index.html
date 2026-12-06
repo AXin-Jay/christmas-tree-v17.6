@@ -291,6 +291,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         }
 
         window.triggerPhotoGrab=()=> { 
+            // 散开态下"抓取"= 召唤下一张照片（由小弹出放大）
+            if(STATE.mode==='SCATTER'){ window.revealNextPhoto(); return; }
             let cp=null,md=Infinity; 
             STATE.focusType=Math.floor(Math.random()*4); 
             particleSystem.filter(p=>p.type==='PHOTO').forEach(p=>{ 
@@ -789,7 +791,7 @@ window.addEventListener('keydown', (e) => {
                 if(mode==='SCATTER'){this.mesh.rotation.x+=this.spinSpeed.x*dt;this.mesh.rotation.y+=this.spinSpeed.y*dt;this.mesh.rotation.z+=this.spinSpeed.z*dt;}else if(mode==='TREE'){this.mesh.rotation.x=THREE.MathUtils.lerp(this.mesh.rotation.x,0,dt);this.mesh.rotation.z=THREE.MathUtils.lerp(this.mesh.rotation.z,0,dt);this.mesh.rotation.y+=0.5*dt;}
                 if(this.type==='PHOTO' && mode!=='TREE') this.mesh.lookAt(camera.position);
                 if(mode==='FOCUS'&&this.mesh===ft){this.mesh.lookAt(camera.position);if(STATE.focusType===1)this.mesh.rotateZ(0.38);if(STATE.focusType===2)this.mesh.rotateZ(-0.15);if(STATE.focusType===3)this.mesh.rotateX(-0.4);}
-                let s=this.baseScale;const isOrnT=(this.type==='CANE'||this.type==='GIFT'||this.type==='BELL'||this.type==='WREATH'||this.type==='APPLE'||this.type==='BALL'||this.type==='RED');if(this.type==='PHOTO'){const pop=this.revealT?Math.max(0,1-(performance.now()-this.revealT)/1100):0; s=(this.revealed&&mode!=='TREE')?this.baseScale*1.25*(1+2.0*pop*pop):0;}else if(this.isDust){s=this.baseScale*(0.8+0.4*Math.sin(clock.elapsedTime*4+this.mesh.id));if(mode==='TREE')s=0;}else if(mode==='SCATTER'&&isOrnT)s=this.baseScale*0.45;else if(mode==='HEART'){const isBox=(this.type==='BOX'||this.type==='GOLD_BOX'||this.type==='GIFT');s=this.baseScale*(isBox?0.02:(isOrnT?0.5:1.05));}else if(mode==='FOCUS'){if(this.mesh===ft){if(STATE.focusType===2)s=3.5;else if(STATE.focusType===3)s=4.8;else s=3.0;}else s=this.baseScale*0.8;}this.mesh.scale.lerp(new THREE.Vector3(s,s,s),6*dt);
+                let s=this.baseScale;const isOrnT=(this.type==='CANE'||this.type==='GIFT'||this.type==='BELL'||this.type==='WREATH'||this.type==='APPLE'||this.type==='BALL'||this.type==='RED');if(this.type==='PHOTO'){let f=0;if(this.revealed&&mode!=='TREE'){const tt=(performance.now()-(this.revealT||0))/1500;if(tt<0.22)f=0.55+(3.2-0.55)*(tt/0.22);else f=3.2-(3.2-1.25)*Math.min(1,(tt-0.22)/0.78);if(f<1.25)f=1.25;}s=this.baseScale*f;}else if(this.isDust){s=this.baseScale*(0.8+0.4*Math.sin(clock.elapsedTime*4+this.mesh.id));if(mode==='TREE')s=0;}else if(mode==='SCATTER'&&isOrnT)s=this.baseScale*0.45;else if(mode==='HEART'){const isBox=(this.type==='BOX'||this.type==='GOLD_BOX'||this.type==='GIFT');s=this.baseScale*(isBox?0.02:(isOrnT?0.5:1.05));}else if(mode==='FOCUS'){if(this.mesh===ft){if(STATE.focusType===2)s=3.5;else if(STATE.focusType===3)s=4.8;else s=3.0;}else s=this.baseScale*0.8;}this.mesh.scale.lerp(new THREE.Vector3(s,s,s),6*dt);
             }
         }
 
@@ -912,11 +914,9 @@ window.addEventListener('keydown', (e) => {
             const n=Math.max(1,PHOTO_TOTAL);
             ph.forEach(function(p,i){
                 p.photoIdx=i;
-                const ga=i*2.39996;
-                const gy=(n>1)?1-(i%n)/(n-1)*2:0;
-                const gr=Math.sqrt(Math.max(0.01,1-gy*gy));
-                const cloudR=9.5+((i*7)%5)*0.6;
-                p.posScatter.set(Math.cos(ga)*gr*cloudR, gy*cloudR*0.9+0.8, Math.sin(ga)*gr*cloudR);
+                const h1=function(k){const x=Math.sin(k*127.1)*43758.5453; return x-Math.floor(x);};
+                const th2=h1(i+7)*Math.PI*2, ph2=Math.acos(2*h1(i+11)-1), rr2=8.5+6*h1(i+13);
+                p.posScatter.set(rr2*Math.sin(ph2)*Math.cos(th2), rr2*Math.cos(ph2)*0.8+0.4, rr2*Math.sin(ph2)*Math.sin(th2));
                 const ha=i/n*Math.PI*2;
                 const hx=16*Math.pow(Math.sin(ha),3), hy=13*Math.cos(ha)-5*Math.cos(2*ha)-2*Math.cos(3*ha)-Math.cos(4*ha);
                 p.posHeart.set(hx*0.55*1.12, ((hy+4.5)*0.55-0.6)*1.10+0.5, (i%2?0.9:-0.9));
@@ -1034,7 +1034,7 @@ window.addEventListener('keydown', (e) => {
         });
         function renderWebcamPreview(){const c=document.getElementById('webcam-canvas'),x=c.getContext('2d',{willReadFrequently:true});function d(){if(videoElement.readyState>=2)x.drawImage(videoElement,0,0,c.width,c.height);requestAnimationFrame(d)}d()}
         let lvt=-1,lastDetect=0;async function predictWebcam(){if(videoElement&&handLandmarker&&videoElement.readyState>=2&&videoElement.currentTime!==lvt){const now=performance.now();if(now-lastDetect>=(IS_MOBILE?70:33)){lastDetect=now;lvt=videoElement.currentTime;try{const r=handLandmarker.detectForVideo(videoElement,now);processGestures(r);refreshHint();document.getElementById('cam-status').classList.toggle('active',r.landmarks.length>0);}catch(e){console.warn(e);}}}requestAnimationFrame(predictWebcam);}
-        let gKey='',gKeyPrev='',gSince=0,gFistSince=0,gLastPop=0,gHeartSince=0,gHeartExitSince=0,gHeartByGesture=false;
+        let gKey='',gKeyPrev='',gSince=0,gFistSince=0,gLastPop=0,gGrabHeld=false,gHeartSince=0,gHeartExitSince=0,gHeartByGesture=false;
         function processGestures(r){
             if(!(r.landmarks && r.landmarks.length>0)){
                 STATE.hand.detected=false; gKey=''; gKeyPrev=''; gFistSince=0; gHeartSince=0; STATE.hand.gesture='';
@@ -1072,11 +1072,15 @@ window.addEventListener('keydown', (e) => {
                 }
             }
             if(grabPose){
-                // OK 手势：散开态下抓一张照片
-                if(STATE.mode==='SCATTER' && now-gLastPop>600){ gLastPop=now; window.revealNextPhoto(); }
+                // OK 手势：散开态下抓一张照片；要放下手势再做一次才会出下一张
+                if(!gGrabHeld){
+                    gGrabHeld=true;
+                    if(STATE.mode==='SCATTER' && now-gLastPop>400){ gLastPop=now; window.revealNextPhoto(); }
+                }
                 gFistSince=0; gKey=''; STATE.hand.gesture='GRAB';
                 return;
             }
+            gGrabHeld=false;
             if(heartPose){
                 if(!gHeartSince) gHeartSince=now;
                 if(now-gHeartSince>220){ if(STATE.mode!=='HEART') setMode('HEART'); gHeartByGesture=true; gHeartExitSince=0; }
